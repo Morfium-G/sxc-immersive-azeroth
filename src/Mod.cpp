@@ -18,6 +18,7 @@
 #include "World.h"
 #include "climate/Climate.h"
 #include "cover/Cover.h"
+#include "env/Conditions.h"
 #include "env/CoverTable.h"
 #include "env/Emitters.h"
 #include "env/Fields.h"
@@ -140,6 +141,8 @@ namespace {
                 sky->set_provider(&provider);
             }
 
+            ia::conditions::Register();   // the curves' world values (answers once the environment runs)
+
             const int module = sxc::ui::AddModule("Immersive Azeroth", "Simulation and data-driven systems: sky, climate, fog, covers, lights, wind.");
             sxc::ui::AddPanel(module, "Overview", DrawOverview);
             sxc::ui::AddPanel(module, "Sky", ia::ui::DrawSky);
@@ -188,6 +191,8 @@ namespace {
             // The environment: off with the mod, forgotten when the world is left (a new character,
             // a logout: the zones' weather memory is per session).
             if (!cfg.enabled.Get() || !snap.inWorld) {
+                ia::conditions::SetRunning(false);
+
                 if (m_envRunning) {
                     ia::fog::Stop();
                     ia::cover::Stop();
@@ -224,6 +229,7 @@ namespace {
             { prof::Scope p(prof::kCover); ia::cover::Update(snap); }
             { prof::Scope p(prof::kLights); ia::lights::Update(snap); }
             ia::rivers::Update(snap);
+            ia::conditions::SetRunning(true);   // the fields and the shelter are up for this frame
         }
 
         struct OnUpdate {
